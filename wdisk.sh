@@ -66,7 +66,17 @@ while [ $# != 0 ]; do
 	  interface="if=virtio"
 	  ;;
 	tcp:*)
+	  # Example:
+	  # tcp:127.5:22-:22 tcp:127.5:445-:445
 	  hfwd="$hfwd,hostfwd=$1"
+	  ;;
+	+s)
+	  # Paste into GRUB to disabe graphic boot
+	  printf systemd.unit=multi-user.target | pbcopy
+	  ;;
+	+d)
+	  # Paste into GRUB to get debug shell on Alt-F9
+	  printf rd.systemd.debug-shell=1 | pbcopy
 	  ;;
 	-*)
 	  break
