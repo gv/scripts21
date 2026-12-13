@@ -77,19 +77,24 @@
         alias inh="systemd-inhibit --what=sleep"
         alias š=systemctl
       
-  - name: Core dumps 1/2
+  - name: Ensure systemd conf.d directory exists
     tags: system1
     become: true
-    lineinfile:
-      path: /etc/systemd/system.conf
-      regexp: '^[^#\w]*DefaultLimitCORE.*$'
-      line: 'DefaultLimitCORE=infinity'
-  
-  - name: Core dumps 2/2
-    tags: system1
-    become: true
-    shell: 'systemctl daemon-reload'
+    file:
+      path: /etc/systemd/system.conf.d
+      state: directory
 
+  - name: Core dumps
+    tags: system1
+    become: true
+    copy:
+      dest: /etc/systemd/system.conf.d/core-dump.conf
+      content: |
+        [Manager]
+        DefaultLimitCORE=infinity
+    notify: reload systemd daemon
+
+  # Keyboard wakeup always fires up in the bag
   - name: Disable USB xHCI wakeup via udev
     tags: laptop, never
     become: true
@@ -103,6 +108,11 @@
     notify: reload udev
 
   handlers:
+    - name: reload systemd daemon
+      become: true
+      systemd:
+        daemon_reload: true
+
     - name: reload udev
       become: true
       command: bash -c "udevadm control --reload-rules && udevadm trigger"
