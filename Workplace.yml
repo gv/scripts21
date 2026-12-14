@@ -64,7 +64,6 @@
         set debuginfod enabled on
 
   - name: Bash aliases for root
-    tags: user
     become: true
     blockinfile: 
       path: /root/.bashrc
@@ -77,6 +76,17 @@
         alias inh="systemd-inhibit --what=sleep"
         alias š=systemctl
       
+  - name: Memory saving options for laptops
+    become: true
+    blockinfile: 
+      path: /etc/environment
+      backup: yes
+      create: yes
+      marker: "# vg: {mark} ANSIBLE MANAGED BLOCK"
+      validate: bash -x %s
+      block: |
+        GLIBC_TUNABLES=glibc.malloc.arena_max=2:glibc.malloc.trim_threshold=131072:glibc.malloc.tcache_count=4
+        
   - name: Ensure systemd conf.d directory exists
     tags: system1
     become: true
