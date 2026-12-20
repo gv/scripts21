@@ -87,6 +87,21 @@
       block: |
         GLIBC_TUNABLES=glibc.malloc.arena_max=2:glibc.malloc.trim_threshold=131072:glibc.malloc.tcache_count=4
         
+  - name: Kernel command line
+    tags: system1
+    become: true
+    notify: Update GRUB
+    blockinfile: 
+      path: /etc/default/grub
+      backup: yes
+      create: yes
+      marker: "# vg: {mark} ANSIBLE MANAGED BLOCK"
+      validate: bash -x %s
+      block: |
+        GRUB_CMDLINE_LINUX="systemd.unit=multi-user.target sysrq_always_enabled=1 audit=0 module_blacklist=b43,bcma plymouth.enable=0 selinux=0 GLIBC_TUNABLES=glibc.malloc.arena_max=2:glibc.malloc.trim_threshold=131072:glibc.malloc.tcache_count=4"
+        # Apparently nothing happens when a module doesn't exist
+        GRUB_PRELOAD_MODULES="progress"
+  
   - name: Ensure systemd conf.d directory exists
     tags: system1
     become: true
@@ -127,6 +142,11 @@
       become: true
       command: bash -c "udevadm control --reload-rules && udevadm trigger"
 
+    - name: Update GRUB
+      become: true
+      ansible.builtin.command: 'grub2-mkconfig -o /boot/grub2/grub.cfg'
+      changed_when: true
+  
 - name: Some actions for a server account
   tags: user, server
   hosts: all
