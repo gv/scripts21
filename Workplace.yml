@@ -13,7 +13,7 @@
       marker: "# vg: {mark} ANSIBLE MANAGED BLOCK"
       validate: bash -x %s
       block: |
-        test -z "$DISPLAY" || renice +12 $$ && ionice -c3 -n7 -p $$
+        test -z "$DISPLAY" || renice +12 $$ && ionice -c3 -p $$
         shopt -s autocd
         alias 2e=~/stuff/2emacs.py
         alias inh="systemd-inhibit --what=sleep"
@@ -121,12 +121,26 @@
 
   # Keyboard wakeup always fires up in the bag
   - name: Disable USB xHCI wakeup via udev
-    tags: laptop, never
+    tags: laptop
     become: true
     copy:
       dest: /etc/udev/rules.d/90-disable-xhci-wakeup.rules
       content: |
         ACTION=="add|change", SUBSYSTEM=="pci", ATTR{class}=="0x0c0330", ATTR{power/wakeup}=="enabled",  ATTR{power/wakeup}="disabled"
+      owner: root
+      group: root
+      mode: "0644"
+    notify: reload udev
+
+  - name: SysRq key
+    tags: laptop
+    become: true
+    copy:
+      dest: /etc/udev/hwdb.d/01-vg-keyboard.hwdb
+      content: |
+        evdev:input:b0011v0001p0001eAB41*
+        #CAPS LOCK -> sysrq
+         KEYBOARD_KEY_3A=sysrq
       owner: root
       group: root
       mode: "0644"
@@ -140,7 +154,7 @@
 
     - name: reload udev
       become: true
-      command: bash -c "udevadm control --reload-rules && udevadm trigger"
+      command: bash -c "systemd-hwdb update && udevadm control --reload-rules && udevadm trigger --verbose"
 
     - name: Update GRUB
       become: true
